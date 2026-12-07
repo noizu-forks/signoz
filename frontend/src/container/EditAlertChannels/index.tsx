@@ -24,6 +24,9 @@ import ROUTES from 'constants/routes';
 import {
 	ChannelType,
 	EmailChannel,
+	DiscordChannel,
+	TelegramChannel,
+	WhatsAppChannel,
 	GoogleChatChannel,
 	IncidentIOChannel,
 	JiraChannel,
@@ -36,10 +39,15 @@ import {
 	WebhookChannel,
 } from 'container/CreateAlertChannels/config';
 import {
+	isValidDiscordWebhookURL,
+	isValidE164,
 	isValidGoogleChatWebhookURL,
 	isValidIncidentIOURL,
 	isValidJiraReopenDuration,
 	isValidJiraSiteURL,
+	prepareDiscordRequest,
+	prepareTelegramRequest,
+	prepareWhatsAppRequest,
 	prepareGoogleChatRequest,
 	prepareIncidentIORequest,
 	prepareJiraRequest,
@@ -67,6 +75,9 @@ function EditAlertChannels({
 				MsTeamsChannel &
 				OpsgenieChannel &
 				EmailChannel &
+				DiscordChannel &
+				TelegramChannel &
+				WhatsAppChannel &
 				GoogleChatChannel &
 				JiraChannel &
 				JsmOpsChannel &
@@ -409,6 +420,180 @@ function EditAlertChannels({
 		}
 	}, [prepareMsTeamsRequest, t, notifications, selectedConfig]);
 
+	const validateTelegramConfig = useCallback((): string => {
+		if (!selectedConfig?.token) {
+			return t('telegram_token_required');
+		}
+
+		if (!selectedConfig?.chat) {
+			return t('telegram_chat_required');
+		}
+
+		return '';
+	}, [selectedConfig, t]);
+
+	const onTelegramEditHandler = useCallback(async () => {
+		const validationError = validateTelegramConfig();
+
+		if (validationError !== '') {
+			notifications.error({
+				message: 'Error',
+				description: validationError,
+			});
+			return { status: 'failed', statusMessage: validationError };
+		}
+
+		setSavingState(true);
+
+		try {
+			await updateChannel({
+				pathParams: { id },
+				data: prepareTelegramRequest(selectedConfig),
+			});
+			notifications.success({
+				message: 'Success',
+				description: t('channel_edit_done'),
+			});
+			history.replace(ROUTES.ALL_CHANNELS);
+			return { status: 'success', statusMessage: t('channel_edit_done') };
+		} catch (error) {
+			const apiError = notifyError(error);
+			return {
+				status: 'failed',
+				statusMessage: apiError.getErrorMessage() || t('channel_edit_failed'),
+			};
+		} finally {
+			setSavingState(false);
+		}
+	}, [
+		validateTelegramConfig,
+		updateChannel,
+		id,
+		selectedConfig,
+		notifications,
+		notifyError,
+		t,
+	]);
+
+	const validateWhatsAppConfig = useCallback((): string => {
+		if (!selectedConfig?.phone_number_id) {
+			return t('whatsapp_phone_number_id_required');
+		}
+
+		if (!selectedConfig?.access_token) {
+			return t('whatsapp_access_token_required');
+		}
+
+		const recipients = selectedConfig?.recipients || [];
+		if (recipients.length === 0 || recipients.some((r) => !isValidE164(r))) {
+			return t('whatsapp_recipients_invalid');
+		}
+
+		if ((selectedConfig?.message_type || 'template') === 'template' && !selectedConfig?.template_name) {
+			return t('whatsapp_template_name_required');
+		}
+
+		return '';
+	}, [selectedConfig, t]);
+
+	const onWhatsAppEditHandler = useCallback(async () => {
+		const validationError = validateWhatsAppConfig();
+
+		if (validationError !== '') {
+			notifications.error({
+				message: 'Error',
+				description: validationError,
+			});
+			return { status: 'failed', statusMessage: validationError };
+		}
+
+		setSavingState(true);
+
+		try {
+			await updateChannel({
+				pathParams: { id },
+				data: prepareWhatsAppRequest(selectedConfig),
+			});
+			notifications.success({
+				message: 'Success',
+				description: t('channel_edit_done'),
+			});
+			history.replace(ROUTES.ALL_CHANNELS);
+			return { status: 'success', statusMessage: t('channel_edit_done') };
+		} catch (error) {
+			const apiError = notifyError(error);
+			return {
+				status: 'failed',
+				statusMessage: apiError.getErrorMessage() || t('channel_edit_failed'),
+			};
+		} finally {
+			setSavingState(false);
+		}
+	}, [
+		validateWhatsAppConfig,
+		updateChannel,
+		id,
+		selectedConfig,
+		notifications,
+		notifyError,
+		t,
+	]);
+
+	const validateDiscordConfig = useCallback((): string => {
+		if (!selectedConfig?.webhook_url) {
+			return t('webhook_url_required');
+		}
+
+		if (!isValidDiscordWebhookURL(selectedConfig.webhook_url)) {
+			return t('discord_webhook_url_invalid');
+		}
+
+		return '';
+	}, [selectedConfig, t]);
+
+	const onDiscordEditHandler = useCallback(async () => {
+		const validationError = validateDiscordConfig();
+
+		if (validationError !== '') {
+			notifications.error({
+				message: 'Error',
+				description: validationError,
+			});
+			return { status: 'failed', statusMessage: validationError };
+		}
+
+		setSavingState(true);
+
+		try {
+			await updateChannel({
+				pathParams: { id },
+				data: prepareDiscordRequest(selectedConfig),
+			});
+			notifications.success({
+				message: 'Success',
+				description: t('channel_edit_done'),
+			});
+			history.replace(ROUTES.ALL_CHANNELS);
+			return { status: 'success', statusMessage: t('channel_edit_done') };
+		} catch (error) {
+			const apiError = notifyError(error);
+			return {
+				status: 'failed',
+				statusMessage: apiError.getErrorMessage() || t('channel_edit_failed'),
+			};
+		} finally {
+			setSavingState(false);
+		}
+	}, [
+		validateDiscordConfig,
+		updateChannel,
+		id,
+		selectedConfig,
+		notifications,
+		notifyError,
+		t,
+	]);
+
 	const validateGoogleChatConfig = useCallback((): string => {
 		if (!selectedConfig?.webhook_url) {
 			return t('webhook_url_required');
@@ -652,6 +837,12 @@ function EditAlertChannels({
 				result = await onOpsgenieEditHandler();
 			} else if (value === ChannelType.Email) {
 				result = await onEmailEditHandler();
+			} else if (value === ChannelType.Discord) {
+				result = await onDiscordEditHandler();
+			} else if (value === ChannelType.Telegram) {
+				result = await onTelegramEditHandler();
+			} else if (value === ChannelType.WhatsApp) {
+				result = await onWhatsAppEditHandler();
 			} else if (value === ChannelType.GoogleChat) {
 				result = await onGoogleChatEditHandler();
 			} else if (value === ChannelType.Jira) {
@@ -679,6 +870,9 @@ function EditAlertChannels({
 			onOpsgenieEditHandler,
 			onEmailEditHandler,
 			onGoogleChatEditHandler,
+			onDiscordEditHandler,
+			onTelegramEditHandler,
+			onWhatsAppEditHandler,
 			onJiraEditHandler,
 			onJsmOpsEditHandler,
 			onIncidentIOEditHandler,
@@ -724,6 +918,45 @@ function EditAlertChannels({
 							await testEmail(request);
 						}
 						break;
+					case ChannelType.Discord: {
+						const validationError = validateDiscordConfig();
+						if (validationError !== '') {
+							notifications.error({
+								message: 'Error',
+								description: validationError,
+							});
+							setTestingState(false);
+							return;
+						}
+						await testChannel({ data: prepareDiscordRequest(selectedConfig) });
+						break;
+					}
+					case ChannelType.Telegram: {
+						const telegramValidationError = validateTelegramConfig();
+						if (telegramValidationError !== '') {
+							notifications.error({
+								message: 'Error',
+								description: telegramValidationError,
+							});
+							setTestingState(false);
+							return;
+						}
+						await testChannel({ data: prepareTelegramRequest(selectedConfig) });
+						break;
+					}
+					case ChannelType.WhatsApp: {
+						const whatsAppValidationError = validateWhatsAppConfig();
+						if (whatsAppValidationError !== '') {
+							notifications.error({
+								message: 'Error',
+								description: whatsAppValidationError,
+							});
+							setTestingState(false);
+							return;
+						}
+						await testChannel({ data: prepareWhatsAppRequest(selectedConfig) });
+						break;
+					}
 					case ChannelType.GoogleChat: {
 						const validationError = validateGoogleChatConfig();
 						if (validationError !== '') {

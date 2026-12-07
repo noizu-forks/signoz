@@ -31,6 +31,8 @@ type Receiver struct {
 	// Shadows upstream's incidentio_configs so our custom notifier (templater,
 	// group-key dedup, label metadata) handles it instead of upstream's.
 	IncidentIOConfigs []*IncidentIOReceiverConfig `json:"incidentio_configs,omitempty" yaml:"incidentio_configs,omitempty"`
+	// WhatsApp is delivered by the SigNoz whatsapp notifier (Meta Cloud API).
+	WhatsAppConfigs []*WhatsAppReceiverConfig `json:"whatsapp_configs,omitempty" yaml:"whatsapp_configs,omitempty"`
 }
 
 // NewReceiver builds a Receiver from its JSON input, applying each notifier
@@ -85,6 +87,14 @@ func newDefaultedReceiver(receiver *Receiver) (*Receiver, error) {
 			return nil, err
 		}
 		receiver.IncidentIOConfigs[i] = defaulted
+	}
+
+	for i, wc := range receiver.WhatsAppConfigs {
+		defaulted, err := defaultedNotifierConfig(wc)
+		if err != nil {
+			return nil, err
+		}
+		receiver.WhatsAppConfigs[i] = defaulted
 	}
 
 	return receiver, nil

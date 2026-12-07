@@ -105,6 +105,33 @@ function ChannelsEdit(): JSX.Element {
 			};
 		}
 
+		if (value && 'discord_configs' in value) {
+			const [discordConfig] = value.discord_configs;
+			channel = discordConfig;
+			return {
+				type: ChannelType.Discord,
+				channel,
+			};
+		}
+
+		if (value && 'telegram_configs' in value) {
+			const [telegramConfig] = value.telegram_configs;
+			channel = telegramConfig;
+			return {
+				type: ChannelType.Telegram,
+				channel,
+			};
+		}
+
+		if (value && 'whatsapp_configs' in value) {
+			const [whatsAppConfig] = value.whatsapp_configs;
+			channel = whatsAppConfig;
+			return {
+				type: ChannelType.WhatsApp,
+				channel,
+			};
+		}
+
 		if (value && 'googlechat_configs' in value) {
 			const [googleChatConfig] = value.googlechat_configs;
 			channel = googleChatConfig;

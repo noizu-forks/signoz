@@ -69,6 +69,24 @@ var channelKinds = []channelKindEntry{
 		extractSpec:  newChannelJSMOpsConfigFromReceiver,
 	},
 	{
+		kind:         ChannelKindDiscord,
+		newEmptySpec: func() ChannelSpec { return new(ChannelDiscordConfig) },
+		countConfigs: func(receiver *Receiver) int { return len(receiver.DiscordConfigs) },
+		extractSpec:  newChannelDiscordConfigFromReceiver,
+	},
+	{
+		kind:         ChannelKindTelegram,
+		newEmptySpec: func() ChannelSpec { return new(ChannelTelegramConfig) },
+		countConfigs: func(receiver *Receiver) int { return len(receiver.TelegramConfigs) },
+		extractSpec:  newChannelTelegramConfigFromReceiver,
+	},
+	{
+		kind:         ChannelKindWhatsApp,
+		newEmptySpec: func() ChannelSpec { return new(ChannelWhatsAppConfig) },
+		countConfigs: func(receiver *Receiver) int { return len(receiver.WhatsAppConfigs) },
+		extractSpec:  newChannelWhatsAppConfigFromReceiver,
+	},
+	{
 		kind:         ChannelKindIncidentIO,
 		newEmptySpec: func() ChannelSpec { return new(ChannelIncidentIOConfig) },
 		countConfigs: func(receiver *Receiver) int { return len(receiver.IncidentIOConfigs) },

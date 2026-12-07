@@ -1,6 +1,9 @@
 import {
 	ChannelType,
 	EmailChannel,
+	DiscordChannel,
+	TelegramChannel,
+	WhatsAppChannel,
 	GoogleChatChannel,
 	IncidentIOChannel,
 	JiraChannel,
@@ -48,6 +51,34 @@ export const GoogleChatInitialConfig: Partial<GoogleChatChannel> = {
 **Summary:** {{ .Annotations.summary }}{{ end }}{{ if .Annotations.description }}
 **Description:** {{ .Annotations.description }}{{ end }}
 {{ end }}`,
+};
+
+// mirrors DefaultTelegramConfig in prometheus/alertmanager config/notifiers.go,
+// which the backend applies when parse_mode / message are left empty
+export const TelegramInitialConfig: Partial<TelegramChannel> = {
+	send_resolved: true,
+	parse_mode: 'HTML',
+	message: `{{ template "telegram.default.message" . }}`,
+};
+
+// mirrors DefaultWhatsAppReceiverConfig in pkg/types/alertmanagertypes/channel_whatsapp.go;
+// template is the default message type because business-initiated whatsapp
+// messages need a pre-approved template outside the 24h customer-service window
+export const WhatsAppInitialConfig: Partial<WhatsAppChannel> = {
+	send_resolved: true,
+	message_type: 'template',
+	template_language: 'en_US',
+	text_title: `[{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}`,
+	text_body: `{{ range .Alerts -}}{{ .Annotations.summary }}{{ if .Annotations.description }}: {{ .Annotations.description }}{{ end }}
+{{ end }}`,
+};
+
+// mirrors DefaultDiscordConfig in prometheus/alertmanager config/notifiers.go,
+// which the backend applies when title / message are left empty
+export const DiscordInitialConfig: Partial<DiscordChannel> = {
+	send_resolved: true,
+	title: `{{ template "discord.default.title" . }}`,
+	message: `{{ template "discord.default.message" . }}`,
 };
 
 // mirrors DefaultJiraSummaryTemplate / DefaultJiraDescriptionTemplate in
@@ -575,6 +606,9 @@ export const ChannelInitialConfig: Record<
 			MsTeamsChannel &
 			OpsgenieChannel &
 			EmailChannel &
+			DiscordChannel &
+			TelegramChannel &
+			WhatsAppChannel &
 			GoogleChatChannel &
 			JiraChannel &
 			JsmOpsChannel &
@@ -584,6 +618,9 @@ export const ChannelInitialConfig: Record<
 	[ChannelType.Slack]: SlackInitialConfig,
 	[ChannelType.MsTeams]: SlackInitialConfig,
 	[ChannelType.GoogleChat]: GoogleChatInitialConfig,
+	[ChannelType.Discord]: DiscordInitialConfig,
+	[ChannelType.Telegram]: TelegramInitialConfig,
+	[ChannelType.WhatsApp]: WhatsAppInitialConfig,
 	[ChannelType.Jira]: JiraInitialConfig,
 	[ChannelType.JsmOps]: JsmOpsInitialConfig,
 	[ChannelType.IncidentIO]: IncidentIOInitialConfig,
