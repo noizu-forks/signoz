@@ -31,6 +31,9 @@ import { toAPIError } from 'utils/errorUtils';
 import {
 	ChannelType,
 	EmailChannel,
+	DiscordChannel,
+	TelegramChannel,
+	WhatsAppChannel,
 	GoogleChatChannel,
 	IncidentIOChannel,
 	JiraChannel,
@@ -45,10 +48,15 @@ import {
 import { ChannelInitialConfig } from './defaults';
 import {
 	isChannelType,
+	isValidDiscordWebhookURL,
+	isValidE164,
 	isValidGoogleChatWebhookURL,
 	isValidIncidentIOURL,
 	isValidJiraReopenDuration,
 	isValidJiraSiteURL,
+	prepareDiscordRequest,
+	prepareTelegramRequest,
+	prepareWhatsAppRequest,
 	prepareGoogleChatRequest,
 	prepareIncidentIORequest,
 	prepareJiraRequest,
@@ -78,6 +86,9 @@ function CreateAlertChannels({
 				MsTeamsChannel &
 				OpsgenieChannel &
 				EmailChannel &
+				DiscordChannel &
+				TelegramChannel &
+				WhatsAppChannel &
 				GoogleChatChannel &
 				JiraChannel &
 				JsmOpsChannel &
@@ -396,6 +407,176 @@ function CreateAlertChannels({
 		showErrorModal,
 	]);
 
+	const validateTelegramConfig = useCallback((): boolean => {
+		if (!selectedConfig.token) {
+			notifications.error({
+				message: 'Error',
+				description: t('telegram_token_required'),
+			});
+			return false;
+		}
+
+		if (!selectedConfig.chat) {
+			notifications.error({
+				message: 'Error',
+				description: t('telegram_chat_required'),
+			});
+			return false;
+		}
+
+		return true;
+	}, [selectedConfig.token, selectedConfig.chat, notifications, t]);
+
+	const onTelegramHandler = useCallback(async () => {
+		if (!validateTelegramConfig()) {
+			return { status: 'failed', statusMessage: t('channel_creation_failed') };
+		}
+
+		setSavingState(true);
+
+		try {
+			await createChannel({ data: prepareTelegramRequest(selectedConfig) });
+			notifications.success({
+				message: 'Success',
+				description: t('channel_creation_done'),
+			});
+			history.replace(ROUTES.ALL_CHANNELS);
+			return { status: 'success', statusMessage: t('channel_creation_done') };
+		} catch (error) {
+			showErrorModal(toAPIError(error as ErrorType<RenderErrorResponseDTO>));
+			return { status: 'failed', statusMessage: t('channel_creation_failed') };
+		} finally {
+			setSavingState(false);
+		}
+	}, [
+		validateTelegramConfig,
+		createChannel,
+		selectedConfig,
+		notifications,
+		t,
+		history,
+		showErrorModal,
+	]);
+
+	const validateWhatsAppConfig = useCallback((): boolean => {
+		if (!selectedConfig.phone_number_id) {
+			notifications.error({
+				message: 'Error',
+				description: t('whatsapp_phone_number_id_required'),
+			});
+			return false;
+		}
+
+		if (!selectedConfig.access_token) {
+			notifications.error({
+				message: 'Error',
+				description: t('whatsapp_access_token_required'),
+			});
+			return false;
+		}
+
+		const recipients = selectedConfig.recipients || [];
+		if (recipients.length === 0 || recipients.some((r) => !isValidE164(r))) {
+			notifications.error({
+				message: 'Error',
+				description: t('whatsapp_recipients_invalid'),
+			});
+			return false;
+		}
+
+		if ((selectedConfig.message_type || 'template') === 'template' && !selectedConfig.template_name) {
+			notifications.error({
+				message: 'Error',
+				description: t('whatsapp_template_name_required'),
+			});
+			return false;
+		}
+
+		return true;
+	}, [selectedConfig, notifications, t]);
+
+	const onWhatsAppHandler = useCallback(async () => {
+		if (!validateWhatsAppConfig()) {
+			return { status: 'failed', statusMessage: t('channel_creation_failed') };
+		}
+
+		setSavingState(true);
+
+		try {
+			await createChannel({ data: prepareWhatsAppRequest(selectedConfig) });
+			notifications.success({
+				message: 'Success',
+				description: t('channel_creation_done'),
+			});
+			history.replace(ROUTES.ALL_CHANNELS);
+			return { status: 'success', statusMessage: t('channel_creation_done') };
+		} catch (error) {
+			showErrorModal(toAPIError(error as ErrorType<RenderErrorResponseDTO>));
+			return { status: 'failed', statusMessage: t('channel_creation_failed') };
+		} finally {
+			setSavingState(false);
+		}
+	}, [
+		validateWhatsAppConfig,
+		createChannel,
+		selectedConfig,
+		notifications,
+		t,
+		history,
+		showErrorModal,
+	]);
+
+	const validateDiscordConfig = useCallback((): boolean => {
+		if (!selectedConfig.webhook_url) {
+			notifications.error({
+				message: 'Error',
+				description: t('webhook_url_required'),
+			});
+			return false;
+		}
+
+		if (!isValidDiscordWebhookURL(selectedConfig.webhook_url)) {
+			notifications.error({
+				message: 'Error',
+				description: t('discord_webhook_url_invalid'),
+			});
+			return false;
+		}
+
+		return true;
+	}, [selectedConfig.webhook_url, notifications, t]);
+
+	const onDiscordHandler = useCallback(async () => {
+		if (!validateDiscordConfig()) {
+			return { status: 'failed', statusMessage: t('channel_creation_failed') };
+		}
+
+		setSavingState(true);
+
+		try {
+			await createChannel({ data: prepareDiscordRequest(selectedConfig) });
+			notifications.success({
+				message: 'Success',
+				description: t('channel_creation_done'),
+			});
+			history.replace(ROUTES.ALL_CHANNELS);
+			return { status: 'success', statusMessage: t('channel_creation_done') };
+		} catch (error) {
+			showErrorModal(toAPIError(error as ErrorType<RenderErrorResponseDTO>));
+			return { status: 'failed', statusMessage: t('channel_creation_failed') };
+		} finally {
+			setSavingState(false);
+		}
+	}, [
+		validateDiscordConfig,
+		createChannel,
+		selectedConfig,
+		notifications,
+		t,
+		history,
+		showErrorModal,
+	]);
+
 	const validateGoogleChatConfig = useCallback((): boolean => {
 		if (!selectedConfig.webhook_url) {
 			notifications.error({
@@ -622,6 +803,9 @@ function CreateAlertChannels({
 				[ChannelType.MsTeams]: onMsTeamsHandler,
 				[ChannelType.Email]: onEmailHandler,
 				[ChannelType.GoogleChat]: onGoogleChatHandler,
+				[ChannelType.Discord]: onDiscordHandler,
+				[ChannelType.Telegram]: onTelegramHandler,
+				[ChannelType.WhatsApp]: onWhatsAppHandler,
 				[ChannelType.Jira]: onJiraHandler,
 				[ChannelType.JsmOps]: onJsmOpsHandler,
 				[ChannelType.IncidentIO]: onIncidentIOHandler,
@@ -657,6 +841,9 @@ function CreateAlertChannels({
 			onMsTeamsHandler,
 			onEmailHandler,
 			onGoogleChatHandler,
+			onDiscordHandler,
+			onTelegramHandler,
+			onWhatsAppHandler,
 			onJiraHandler,
 			onJsmOpsHandler,
 			onIncidentIOHandler,
@@ -696,6 +883,27 @@ function CreateAlertChannels({
 					case ChannelType.Email:
 						request = prepareEmailRequest();
 						await testEmail(request);
+						break;
+					case ChannelType.Discord:
+						if (!validateDiscordConfig()) {
+							setTestingState(false);
+							return;
+						}
+						await testChannel({ data: prepareDiscordRequest(selectedConfig) });
+						break;
+					case ChannelType.Telegram:
+						if (!validateTelegramConfig()) {
+							setTestingState(false);
+							return;
+						}
+						await testChannel({ data: prepareTelegramRequest(selectedConfig) });
+						break;
+					case ChannelType.WhatsApp:
+						if (!validateWhatsAppConfig()) {
+							setTestingState(false);
+							return;
+						}
+						await testChannel({ data: prepareWhatsAppRequest(selectedConfig) });
 						break;
 					case ChannelType.GoogleChat:
 						if (!validateGoogleChatConfig()) {

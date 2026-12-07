@@ -8,6 +8,9 @@ import type { Store } from 'antd/lib/form/interface';
 import ROUTES from 'constants/routes';
 import {
 	ChannelType,
+	DiscordChannel,
+	TelegramChannel,
+	WhatsAppChannel,
 	EmailChannel,
 	GoogleChatChannel,
 	IncidentIOChannel,
@@ -20,6 +23,9 @@ import {
 } from 'container/CreateAlertChannels/config';
 import history from 'lib/history';
 
+import DiscordSettings from './Settings/Discord';
+import TelegramSettings from './Settings/Telegram';
+import WhatsAppSettings from './Settings/WhatsApp';
 import EmailSettings from './Settings/Email';
 import GoogleChatSettings from './Settings/GoogleChat';
 import IncidentIOSettings from './Settings/IncidentIo';
@@ -57,6 +63,12 @@ function FormAlertChannels({
 				return <PagerSettings setSelectedConfig={setSelectedConfig} />;
 			case ChannelType.MsTeams:
 				return <MsTeamsSettings setSelectedConfig={setSelectedConfig} />;
+			case ChannelType.Discord:
+				return <DiscordSettings setSelectedConfig={setSelectedConfig} />;
+			case ChannelType.Telegram:
+				return <TelegramSettings setSelectedConfig={setSelectedConfig} />;
+			case ChannelType.WhatsApp:
+				return <WhatsAppSettings setSelectedConfig={setSelectedConfig} formInstance={formInstance} />;
 			case ChannelType.GoogleChat:
 				return <GoogleChatSettings setSelectedConfig={setSelectedConfig} />;
 			case ChannelType.Jira:
@@ -159,6 +171,18 @@ function FormAlertChannels({
 							Google Chat
 						</Select.Option>
 
+						<Select.Option value="discord" key="discord" data-testid="select-option">
+							Discord
+						</Select.Option>
+
+						<Select.Option value="telegram" key="telegram" data-testid="select-option">
+							Telegram
+						</Select.Option>
+
+						<Select.Option value="whatsapp" key="whatsapp" data-testid="select-option">
+							WhatsApp
+						</Select.Option>
+
 						<Select.Option value="jira" key="jira" data-testid="select-option">
 							Jira
 						</Select.Option>
@@ -222,6 +246,9 @@ interface FormAlertChannelsProps {
 					PagerChannel &
 					OpsgenieChannel &
 					EmailChannel &
+					DiscordChannel &
+					TelegramChannel &
+					WhatsAppChannel &
 					GoogleChatChannel &
 					JiraChannel &
 					JsmOpsChannel &

@@ -29,6 +29,9 @@ var (
 	ChannelKindJira       = ChannelKind{valuer.NewString("jira")}
 	ChannelKindJSMOps     = ChannelKind{valuer.NewString("jsmops")}
 	ChannelKindIncidentIO = ChannelKind{valuer.NewString("incidentio")}
+	ChannelKindDiscord    = ChannelKind{valuer.NewString("discord")}
+	ChannelKindTelegram   = ChannelKind{valuer.NewString("telegram")}
+	ChannelKindWhatsApp   = ChannelKind{valuer.NewString("whatsapp")}
 )
 
 func (ChannelKind) Enum() []any {

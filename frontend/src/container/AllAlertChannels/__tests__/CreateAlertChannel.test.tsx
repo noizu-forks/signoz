@@ -1,6 +1,9 @@
 import CreateAlertChannels from 'container/CreateAlertChannels';
 import { ChannelType } from 'container/CreateAlertChannels/config';
 import {
+	DiscordInitialConfig,
+	TelegramInitialConfig,
+	WhatsAppInitialConfig,
 	GoogleChatInitialConfig,
 	IncidentIOInitialConfig,
 	JiraInitialConfig,
@@ -530,6 +533,261 @@ describe('Create Alert Channel', () => {
 					],
 				});
 			});
+		});
+		describe('Discord', () => {
+			const validWebhookUrl = 'https://discord.com/api/webhooks/123456/abcdef';
+
+			beforeEach(() => {
+				render(<CreateAlertChannels preType={ChannelType.Discord} />);
+			});
+
+			async function fillField(
+				user: ReturnType<typeof userEvent.setup>,
+				testId: string,
+				value: string,
+			): Promise<void> {
+				await user.click(screen.getByTestId(testId));
+				await user.paste(value);
+			}
+
+			it('Should check if the selected item in the type dropdown has text "Discord"', () => {
+				expect(screen.getByText('Discord')).toBeInTheDocument();
+			});
+
+			it('Should check if Webhook URL label and input are displayed properly', () => {
+				testLabelInputAndHelpValue({
+					labelText: 'field_webhook_url',
+					testId: 'webhook-url-textbox',
+				});
+			});
+
+			it('Should check if an invalid webhook url shows an error', async () => {
+				const user = userEvent.setup();
+
+				await fillField(user, 'channel-name-textbox', 'discord-channel');
+				await fillField(user, 'webhook-url-textbox', 'https://example.com/webhook');
+
+				await user.click(screen.getByTestId('save-channel-button'));
+
+				await waitFor(() =>
+					expect(errorNotification).toHaveBeenCalledWith({
+						message: 'Error',
+						description: 'discord_webhook_url_invalid',
+					}),
+				);
+			});
+
+			it('Should check if saving sends a discord_configs payload', async () => {
+				let requestBody: unknown;
+				server.use(
+					rest.post('http://localhost/api/v1/channels', async (req, res, ctx) => {
+						requestBody = await req.json();
+						return res(
+							ctx.status(201),
+							ctx.json({ status: 'success', data: 'channel created' }),
+						);
+					}),
+				);
+
+				const user = userEvent.setup();
+
+				await fillField(user, 'channel-name-textbox', 'discord-channel');
+				await fillField(user, 'webhook-url-textbox', validWebhookUrl);
+
+				await user.click(screen.getByTestId('save-channel-button'));
+
+				await waitFor(() =>
+					expect(successNotification).toHaveBeenCalledWith({
+						message: 'Success',
+						description: 'channel_creation_done',
+					}),
+				);
+
+				expect(requestBody).toStrictEqual({
+					name: 'discord-channel',
+					discord_configs: [
+						{
+							webhook_url: validWebhookUrl,
+							title: DiscordInitialConfig.title,
+							message: DiscordInitialConfig.message,
+							send_resolved: true,
+						},
+					],
+				});
+			});
+		});
+		describe('Telegram', () => {
+			beforeEach(() => {
+				render(<CreateAlertChannels preType={ChannelType.Telegram} />);
+			});
+
+			async function fillField(
+				user: ReturnType<typeof userEvent.setup>,
+				testId: string,
+				value: string,
+			): Promise<void> {
+				await user.click(screen.getByTestId(testId));
+				await user.paste(value);
+			}
+
+			it('Should check if the selected item in the type dropdown has text "Telegram"', () => {
+				expect(screen.getByText('Telegram')).toBeInTheDocument();
+			});
+
+			it('Should check if the bot token label and input are displayed properly', () => {
+				testLabelInputAndHelpValue({
+					labelText: 'field_telegram_token',
+					testId: 'telegram-token-textbox',
+				});
+			});
+
+			it('Should show an error when the bot token is missing', async () => {
+				const user = userEvent.setup();
+
+				await fillField(user, 'channel-name-textbox', 'telegram-channel');
+
+				await user.click(screen.getByTestId('save-channel-button'));
+
+				await waitFor(() =>
+					expect(errorNotification).toHaveBeenCalledWith({
+						message: 'Error',
+						description: 'telegram_token_required',
+					}),
+				);
+			}, 15000);
+
+			it('Should check if saving sends a telegram_configs payload', async () => {
+				let requestBody: unknown;
+				server.use(
+					rest.post('http://localhost/api/v1/channels', async (req, res, ctx) => {
+						requestBody = await req.json();
+						return res(
+							ctx.status(201),
+							ctx.json({ status: 'success', data: 'channel created' }),
+						);
+					}),
+				);
+
+				const user = userEvent.setup();
+
+				await fillField(user, 'channel-name-textbox', 'telegram-channel');
+				await fillField(user, 'telegram-token-textbox', '123456:ABC-token');
+				await user.type(screen.getByTestId('telegram-chat-id-input'), '-100200300');
+
+				await user.click(screen.getByTestId('save-channel-button'));
+
+				await waitFor(() =>
+					expect(successNotification).toHaveBeenCalledWith({
+						message: 'Success',
+						description: 'channel_creation_done',
+					}),
+				);
+
+				expect(requestBody).toStrictEqual({
+					name: 'telegram-channel',
+					telegram_configs: [
+						{
+							token: '123456:ABC-token',
+							chat: -100200300,
+							parse_mode: TelegramInitialConfig.parse_mode,
+							message: TelegramInitialConfig.message,
+							send_resolved: true,
+						},
+					],
+				});
+			}, 15000);
+		});
+		describe('WhatsApp', () => {
+			beforeEach(() => {
+				render(<CreateAlertChannels preType={ChannelType.WhatsApp} />);
+			});
+
+			async function fillField(
+				user: ReturnType<typeof userEvent.setup>,
+				testId: string,
+				value: string,
+			): Promise<void> {
+				await user.click(screen.getByTestId(testId));
+				await user.paste(value);
+			}
+
+			it('Should check if the selected item in the type dropdown has text "WhatsApp"', () => {
+				expect(screen.getByText('WhatsApp')).toBeInTheDocument();
+			});
+
+			it('Should check if the phone number id label and input are displayed properly', () => {
+				testLabelInputAndHelpValue({
+					labelText: 'field_whatsapp_phone_number_id',
+					testId: 'whatsapp-phone-number-id-textbox',
+				});
+			});
+
+			it('Should show an error when recipients are not E.164', async () => {
+				const user = userEvent.setup();
+
+				await fillField(user, 'channel-name-textbox', 'whatsapp-channel');
+				await fillField(user, 'whatsapp-phone-number-id-textbox', '1234567890');
+				await fillField(user, 'whatsapp-access-token-textbox', 'eaag-token');
+				await fillField(user, 'whatsapp-recipients-textarea', '5551234567');
+				await fillField(user, 'whatsapp-template-name-textbox', 'alert_notification');
+
+				await user.click(screen.getByTestId('save-channel-button'));
+
+				await waitFor(() =>
+					expect(errorNotification).toHaveBeenCalledWith({
+						message: 'Error',
+						description: 'whatsapp_recipients_invalid',
+					}),
+				);
+			}, 15000);
+
+			it('Should check if saving sends a whatsapp_configs payload', async () => {
+				let requestBody: unknown;
+				server.use(
+					rest.post('http://localhost/api/v1/channels', async (req, res, ctx) => {
+						requestBody = await req.json();
+						return res(
+							ctx.status(201),
+							ctx.json({ status: 'success', data: 'channel created' }),
+						);
+					}),
+				);
+
+				const user = userEvent.setup();
+
+				await fillField(user, 'channel-name-textbox', 'whatsapp-channel');
+				await fillField(user, 'whatsapp-phone-number-id-textbox', '1234567890');
+				await fillField(user, 'whatsapp-access-token-textbox', 'eaag-token');
+				await fillField(user, 'whatsapp-recipients-textarea', '+15551234567');
+				await fillField(user, 'whatsapp-template-name-textbox', 'alert_notification');
+
+				await user.click(screen.getByTestId('save-channel-button'));
+
+				await waitFor(() =>
+					expect(successNotification).toHaveBeenCalledWith({
+						message: 'Success',
+						description: 'channel_creation_done',
+					}),
+				);
+
+				expect(requestBody).toStrictEqual({
+					name: 'whatsapp-channel',
+					whatsapp_configs: [
+						{
+							phone_number_id: '1234567890',
+							access_token: 'eaag-token',
+							recipients: ['+15551234567'],
+							message_type: 'template',
+							template_name: 'alert_notification',
+							template_language: WhatsAppInitialConfig.template_language,
+							template_body_params: [],
+							title: WhatsAppInitialConfig.text_title,
+							description: WhatsAppInitialConfig.text_body,
+							send_resolved: true,
+						},
+					],
+				});
+			}, 15000);
 		});
 		describe('Jira', () => {
 			const validSite = 'https://acme.atlassian.net';

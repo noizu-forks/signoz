@@ -1,5 +1,3 @@
-# 〚📁:7a7965e8-2e71-52f8-a841-17b8b55aab1d〛 OpenAPI Contract :: Generated HTTP API schema for the SigNoz apiserver.
-
 components:
   schemas:
     AlertmanagertypesChannel:
@@ -30,6 +28,7 @@ components:
     AlertmanagertypesChannelConfig:
       discriminator:
         mapping:
+          discord: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelDiscordConfig'
           email: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelEmailConfig'
           googlechat: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelGoogleChatConfig'
           incidentio: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelIncidentIOConfig'
@@ -39,7 +38,9 @@ components:
           opsgenie: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelOpsgenieConfig'
           pagerduty: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelPagerdutyConfig'
           slack: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelSlackConfig'
+          telegram: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelTelegramConfig'
           webhook: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelWebhookConfig'
+          whatsapp: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelWhatsAppConfig'
         propertyName: kind
       oneOf:
       - $ref: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelSlackConfig'
@@ -52,6 +53,21 @@ components:
       - $ref: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelJiraConfig'
       - $ref: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelJSMOpsConfig'
       - $ref: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelIncidentIOConfig'
+      - $ref: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelDiscordConfig'
+      - $ref: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelTelegramConfig'
+      - $ref: '#/components/schemas/AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelWhatsAppConfig'
+      type: object
+    AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelDiscordConfig:
+      properties:
+        kind:
+          enum:
+          - discord
+          type: string
+        spec:
+          $ref: '#/components/schemas/AlertmanagertypesChannelDiscordConfig'
+      required:
+      - kind
+      - spec
       type: object
     AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelEmailConfig:
       properties:
@@ -161,6 +177,18 @@ components:
       - kind
       - spec
       type: object
+    AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelTelegramConfig:
+      properties:
+        kind:
+          enum:
+          - telegram
+          type: string
+        spec:
+          $ref: '#/components/schemas/AlertmanagertypesChannelTelegramConfig'
+      required:
+      - kind
+      - spec
+      type: object
     AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelWebhookConfig:
       properties:
         kind:
@@ -173,6 +201,18 @@ components:
       - kind
       - spec
       type: object
+    AlertmanagertypesChannelConfigVariantGithubComSigNozSignozPkgTypesAlertmanagertypesChannelWhatsAppConfig:
+      properties:
+        kind:
+          enum:
+          - whatsapp
+          type: string
+        spec:
+          $ref: '#/components/schemas/AlertmanagertypesChannelWhatsAppConfig'
+      required:
+      - kind
+      - spec
+      type: object
     AlertmanagertypesChannelDefect:
       enum:
       - none
@@ -181,6 +221,23 @@ components:
       - unsupported_notifier
       - unrepresentable
       type: string
+    AlertmanagertypesChannelDiscordConfig:
+      properties:
+        avatarUrl:
+          type: string
+        message:
+          type: string
+        sendResolved:
+          nullable: true
+          type: boolean
+        title:
+          type: string
+        webhookUrl:
+          format: password
+          type: string
+      required:
+      - webhookUrl
+      type: object
     AlertmanagertypesChannelEmailConfig:
       properties:
         headers:
@@ -312,6 +369,9 @@ components:
       - googlechat
       - jira
       - jsmops
+      - discord
+      - telegram
+      - whatsapp
       - incidentio
       type: string
     AlertmanagertypesChannelListOrder:
@@ -517,6 +577,25 @@ components:
       - title
       - value
       type: object
+    AlertmanagertypesChannelTelegramConfig:
+      properties:
+        botToken:
+          format: password
+          type: string
+        chatId:
+          format: int64
+          type: integer
+        message:
+          type: string
+        parseMode:
+          type: string
+        sendResolved:
+          nullable: true
+          type: boolean
+      required:
+      - botToken
+      - chatId
+      type: object
     AlertmanagertypesChannelWebhookConfig:
       properties:
         bearerToken:
@@ -535,6 +614,44 @@ components:
           type: string
       required:
       - url
+      type: object
+    AlertmanagertypesChannelWhatsAppConfig:
+      properties:
+        accessToken:
+          format: password
+          type: string
+        apiUrl:
+          type: string
+        messageType:
+          type: string
+        phoneNumberId:
+          type: string
+        provider:
+          type: string
+        recipients:
+          items:
+            type: string
+          nullable: true
+          type: array
+        sendResolved:
+          nullable: true
+          type: boolean
+        templateBodyParams:
+          items:
+            type: string
+          type: array
+        templateLanguage:
+          type: string
+        templateName:
+          type: string
+        textBody:
+          type: string
+        textTitle:
+          type: string
+      required:
+      - phoneNumberId
+      - accessToken
+      - recipients
       type: object
     AlertmanagertypesDeprecatedGettableAlert:
       properties:
@@ -811,6 +928,8 @@ components:
       - required:
         - incidentio_configs
       - required:
+        - whatsapp_configs
+      - required:
         - discord_configs
       - required:
         - email_configs
@@ -924,6 +1043,10 @@ components:
         wechat_configs:
           items:
             $ref: '#/components/schemas/ConfigWechatConfig'
+          type: array
+        whatsapp_configs:
+          items:
+            $ref: '#/components/schemas/AlertmanagertypesWhatsAppReceiverConfig'
           type: array
       required:
       - name
@@ -1069,6 +1192,10 @@ components:
           items:
             $ref: '#/components/schemas/ConfigWechatConfig'
           type: array
+        whatsapp_configs:
+          items:
+            $ref: '#/components/schemas/AlertmanagertypesWhatsAppReceiverConfig'
+          type: array
       type: object
     AlertmanagertypesRecurrence:
       properties:
@@ -1135,6 +1262,39 @@ components:
           $ref: '#/components/schemas/AlertmanagertypesChannelConfig'
       required:
       - config
+      type: object
+    AlertmanagertypesWhatsAppReceiverConfig:
+      properties:
+        access_token:
+          type: string
+        api_url:
+          type: string
+        description:
+          type: string
+        http_config:
+          $ref: '#/components/schemas/ConfigHTTPClientConfig'
+        message_type:
+          type: string
+        phone_number_id:
+          type: string
+        provider:
+          type: string
+        recipients:
+          items:
+            type: string
+          type: array
+        send_resolved:
+          type: boolean
+        template_body_params:
+          items:
+            type: string
+          type: array
+        template_language:
+          type: string
+        template_name:
+          type: string
+        title:
+          type: string
       type: object
     AuthtypesAttributeMapping:
       properties:

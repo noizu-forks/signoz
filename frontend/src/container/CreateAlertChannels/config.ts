@@ -108,6 +108,9 @@ export enum ChannelType {
 	Jira = 'jira',
 	JsmOps = 'jsmops',
 	IncidentIO = 'incidentio',
+	Discord = 'discord',
+	Telegram = 'telegram',
+	WhatsApp = 'whatsapp',
 }
 
 // LabelFilterStatement will be used for preparing filter conditions / matchers
@@ -136,6 +139,36 @@ export interface GoogleChatChannel extends Channel {
 	webhook_url?: string;
 	title?: string;
 	text?: string;
+}
+
+export interface DiscordChannel extends Channel {
+	// incoming webhook url of the discord channel, must be an
+	// https url on discord.com (or discordapp.com) under /api/webhooks/
+	webhook_url?: string;
+	title?: string;
+	message?: string;
+}
+
+export interface TelegramChannel extends Channel {
+	// bot token issued by @BotFather; masked after save
+	token?: string;
+	// target chat id, negative for groups / channels
+	chat?: number;
+	parse_mode?: string;
+	message?: string;
+}
+
+export interface WhatsAppChannel extends Channel {
+	// Meta WhatsApp Business Cloud API coordinates; access_token is masked after save
+	phone_number_id?: string;
+	access_token?: string;
+	recipients?: string[];
+	message_type?: string;
+	template_name?: string;
+	template_language?: string;
+	template_body_params?: string[];
+	text_title?: string;
+	text_body?: string;
 }
 
 // JiraChannel configures the Jira Cloud alert channel. Auth is basic auth

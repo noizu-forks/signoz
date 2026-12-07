@@ -14,6 +14,7 @@ import (
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify/pagerduty"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify/slack"
 	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify/webhook"
+	"github.com/SigNoz/signoz/pkg/alertmanager/alertmanagernotify/whatsapp"
 	"github.com/SigNoz/signoz/pkg/types/alertmanagertypes"
 	"github.com/prometheus/alertmanager/config/receiver"
 	"github.com/prometheus/alertmanager/notify"
@@ -100,6 +101,11 @@ func NewReceiverIntegrations(nc *alertmanagertypes.Receiver, tmpl *template.Temp
 	for i, c := range nc.IncidentIOConfigs {
 		add(incidentio.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
 			return incidentio.New(c, tmpl, l, templater)
+		})
+	}
+	for i, c := range nc.WhatsAppConfigs {
+		add(whatsapp.Integration, i, c, func(l *slog.Logger) (notify.Notifier, error) {
+			return whatsapp.New(c, tmpl, l, templater)
 		})
 	}
 

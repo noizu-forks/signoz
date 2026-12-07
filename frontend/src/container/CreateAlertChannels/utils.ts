@@ -9,6 +9,9 @@ import {
 
 import {
 	ChannelType,
+	DiscordChannel,
+	TelegramChannel,
+	WhatsAppChannel,
 	GoogleChatChannel,
 	IncidentIOChannel,
 	JiraChannel,
@@ -31,6 +34,91 @@ export const isValidGoogleChatWebhookURL = (url: string): boolean => {
 		return false;
 	}
 };
+
+const DISCORD_WEBHOOK_HOSTS = new Set([
+	'discord.com',
+	'discordapp.com',
+	'canary.discord.com',
+	'ptb.discord.com',
+]);
+
+// the backend enforces the same two rules, this is only for a nicer error experience
+export const isValidDiscordWebhookURL = (url: string): boolean => {
+	try {
+		const { protocol, hostname, pathname } = new URL(url);
+		return (
+			protocol === 'https:' &&
+			DISCORD_WEBHOOK_HOSTS.has(hostname.toLowerCase()) &&
+			pathname.startsWith('/api/webhooks/')
+		);
+	} catch {
+		return false;
+	}
+};
+
+// the backend requires an https discord webhook on a known host, this is only
+// for a nicer error experience
+export const isValidE164 = (value: string): boolean => /^\+[1-9]\d{1,14}$/.test(value.trim());
+
+export const parseRecipients = (value: string): string[] =>
+	value
+		.split(/[\n,]/)
+		.map((v) => v.trim())
+		.filter((v) => v !== '');
+
+// create, update and test all send the same body shape
+export const prepareTelegramRequest = (
+	config: Partial<TelegramChannel>,
+): AlertmanagertypesPostableChannelDTO => ({
+	name: config.name || '',
+	telegram_configs: [
+		{
+			token: config.token || '',
+			chat: config.chat || 0,
+			parse_mode: config.parse_mode || '',
+			message: config.message || '',
+			send_resolved: config.send_resolved || false,
+		},
+	],
+});
+
+// create, update and test all send the same body shape; the backend defaults
+// message_type to template because business-initiated whatsapp messages need a
+// pre-approved template outside the 24h customer-service window
+export const prepareWhatsAppRequest = (
+	config: Partial<WhatsAppChannel>,
+): AlertmanagertypesPostableChannelDTO => ({
+	name: config.name || '',
+	whatsapp_configs: [
+		{
+			phone_number_id: config.phone_number_id || '',
+			access_token: (config.access_token || '') as unknown as ConfigSecretURLDTO,
+			recipients: config.recipients || [],
+			message_type: config.message_type || 'template',
+			template_name: config.template_name || '',
+			template_language: config.template_language || '',
+			template_body_params: config.template_body_params || [],
+			title: config.text_title || '',
+			description: config.text_body || '',
+			send_resolved: config.send_resolved || false,
+		},
+	],
+});
+
+// create, update and test all send the same body shape
+export const prepareDiscordRequest = (
+	config: Partial<DiscordChannel>,
+): AlertmanagertypesPostableChannelDTO => ({
+	name: config.name || '',
+	discord_configs: [
+		{
+			webhook_url: (config.webhook_url || '') as unknown as ConfigSecretURLDTO,
+			title: config.title || '',
+			message: config.message || '',
+			send_resolved: config.send_resolved || false,
+		},
+	],
+});
 
 // create, update and test all send the same body shape
 export const prepareGoogleChatRequest = (
