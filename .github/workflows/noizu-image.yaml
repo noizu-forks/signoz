@@ -5,6 +5,7 @@ on:
     branches:
       - develop
       - lacrosse.main
+      - env/stable
     tags:
       - 'noizu-v*'
   workflow_dispatch:
@@ -34,6 +35,7 @@ jobs:
         env:
           OPS_USER: ${{ secrets.OPS_REGISTRY_USERNAME }}
           DH_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          ECR_ACCOUNT: ${{ secrets.ECR_ACCOUNT_ID }}
         run: |
           set -euo pipefail
           short=$(git rev-parse --short=7 HEAD)
@@ -42,6 +44,7 @@ jobs:
             refs/tags/noizu-v*)   ver="${ref#refs/tags/noizu-v}" ;;
             refs/heads/develop)   ver="develop" ;;
             refs/heads/lacrosse.main) ver="lacrosse-main" ;;
+            refs/heads/env/stable) ver="env-stable" ;;
             refs/heads/*)         ver="$(echo "${ref#refs/heads/}" | tr '/+' '--')" ;;
             *)                    ver="manual-${short}" ;;
           esac
@@ -51,6 +54,7 @@ jobs:
 
           if [ -n "${OPS_USER}" ]; then echo "ops=true" >> "${GITHUB_OUTPUT}"; else echo "ops=false" >> "${GITHUB_OUTPUT}"; fi
           if [ -n "${DH_USER}" ]; then echo "dockerhub=true" >> "${GITHUB_OUTPUT}"; else echo "dockerhub=false" >> "${GITHUB_OUTPUT}"; fi
+          if [ -n "${ECR_ACCOUNT}" ]; then echo "ecr=true" >> "${GITHUB_OUTPUT}"; else echo "ecr=false" >> "${GITHUB_OUTPUT}"; fi
 
           tags="ghcr.io/${GITHUB_REPOSITORY,,}:${ver},ghcr.io/${GITHUB_REPOSITORY,,}:sha-${short}"
           if [ -n "${OPS_USER}" ]; then
@@ -58,6 +62,10 @@ jobs:
           fi
           if [ -n "${DH_USER}" ]; then
             tags="${tags},docker.io/noizu/signoz:${ver},docker.io/noizu/signoz:sha-${short}"
+          fi
+          if [ -n "${ECR_ACCOUNT}" ]; then
+            ecr_base="${ECR_ACCOUNT}.dkr.ecr.us-east-1.amazonaws.com/signoz/signoz"
+            tags="${tags},${ecr_base}:${ver},${ecr_base}:sha-${short}"
           fi
           echo "tags=${tags}" >> "${GITHUB_OUTPUT}"
 
@@ -68,6 +76,9 @@ jobs:
           fi
           if [ "${{ steps.meta.outputs.dockerhub }}" != "true" ]; then
             echo "::warning::docker.io/noizu/signoz SKIPPED — DOCKERHUB_USERNAME/DOCKERHUB_TOKEN secrets not set"
+          fi
+          if [ "${{ steps.meta.outputs.ecr }}" != "true" ]; then
+            echo "::warning::ECR SKIPPED — ECR_ACCOUNT_ID secret not set"
           fi
 
       - uses: pnpm/action-setup@v4

@@ -1,3 +1,7 @@
+## 2026-12-18
+- env/stable: mixdown branch for the GNP deploy — `develop` + alert channels. Image `signoz/signoz:v0.136.0-dev.noizu.2` built and published to GNP ECR; prod upgraded from stock v0.104.0 to the fork.
+- Alert channels: Slack, Discord, Telegram and WhatsApp alert channel kinds end to end (backend types + registry + WhatsApp notifier, frontend forms/locales, openapi schema).
+
 ## 2026-10-28
 - docs: add AGENT-README.md (agent orientation)
 
